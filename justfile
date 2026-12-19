@@ -56,7 +56,7 @@ dev:
 
 [doc("Build for production")]
 [group("bun")]
-build: check
+build:
     {{ bun }} build --target=bun --production --outdir=dist ./main.ts
 
 [doc("Run typechecking")]
