@@ -4,11 +4,10 @@
  * @todo Don't extract and store data. Just keep the ZIP file around.
  */
 
-import { createWriteStream, promises as fs } from "node:fs";
+import { promises as fs } from "node:fs";
 import * as path from "node:path";
 import process from "node:process";
 import { Transform } from "node:stream";
-import { pipeline } from "node:stream/promises";
 
 import * as csv from "@fast-csv/parse";
 import type { ConsolaInstance } from "consola";
@@ -19,7 +18,6 @@ import { logger } from "./log.ts";
 import { isSuccess, newError, newSuccess, type Result } from "./result.ts";
 import { GEO_COLUMNS, type GeoName, GeoNameSchema } from "./schemas.ts";
 import { normKey } from "./utils.ts";
-import * as zip from "./zipfiles.ts";
 
 type CountryData = Map<string, GeoName>;
 type CacheType = Map<string, CountryData>;
@@ -153,17 +151,17 @@ class DataLoader {
 
 	async #extract(buf: ArrayBuffer): Promise<string | null> {
 		this.#log.info(`Extracting zipped data.`);
-		const zipFile = await zip.fromBuffer(Buffer.from(buf));
 		let resValue: string | null = null;
-		for await (const entry of zipFile.eachEntry()) {
-			if (entry.fileName === this.#dataFileName) {
-				const outStream = await zipFile.openReadStreamPromise(entry);
-				const outFile = createWriteStream(this.#file);
-				await pipeline(outStream, outFile);
+		const arc = new Bun.Archive(buf, { format: "zip" });
+		let writePromise = Promise.resolve(-1);
+		for (const [name, file] of await arc.files()) {
+			if (name === this.#dataFileName) {
+				writePromise = writePromise.then(() => Bun.write(this.#file, file));
 				resValue = this.#file;
+				break;
 			}
 		}
-		zipFile.close();
+		await writePromise;
 		if (resValue) {
 			const now = new Date();
 			await fs.utimes(resValue, now, now);
