@@ -1,12 +1,13 @@
 FROM oven/bun:1 as base
 
 WORKDIR /usr/src/app
+COPY --from=ghcr.io/casey/just:1.59.0 /just /usr/local/bin/
 COPY package.json bun.lock ./
 RUN ["bun", "install", "--frozen-lockfile"]
 
 COPY . .
 
-RUN ["bun", "build", "--target=bun", "--production", "--outdir=dist", "./main.ts"]
+RUN ["just", "build"]
 
 FROM oven/bun:1-slim
 EXPOSE 8000

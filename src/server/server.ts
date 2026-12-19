@@ -1,3 +1,5 @@
+import process from "node:process";
+
 import type { Config } from "../config.ts";
 import { loadCountryData } from "../data.ts";
 import { hDist } from "../distance.ts";
@@ -103,6 +105,7 @@ const defaultMW = <T extends string>(handler: mw.Handler<T>) =>
 export const createServer = (config: Config) =>
 	Bun.serve({
 		...config.server,
+		reusePort: process.env.REUSE_PORT !== undefined,
 		development: import.meta.env.NODE_ENV === "development",
 		routes: {
 			"/api/:country/info/:code/": {

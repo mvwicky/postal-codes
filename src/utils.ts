@@ -47,8 +47,8 @@ function logMemory(
 	const [endR, endH] = [bFormat(end.rss), bFormat(end.heapUsed)];
 	const rDelta = bFormat(end.rss - start.rss);
 	const hDelta = bFormat(end.heapUsed - start.heapUsed);
-	log[level](`RSS:        ${endR} (Δ${rDelta})`);
-	log[level](`Heap Used:  ${endH} (Δ${hDelta})`);
+	log[level](`RSS:  ${endR} (Δ${rDelta})`);
+	log[level](`Heap: ${endH} (Δ${hDelta})`);
 }
 
 export { logMemory, normKey, toPoint };

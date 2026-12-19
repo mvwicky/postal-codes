@@ -41,7 +41,7 @@ export function logging<T extends string = string>(): Middleware<T> {
 		next: Handler<U>,
 	): Handler<U> {
 		return async (req: Bun.BunRequest<U>) => {
-			logger().info(`${req.method} ${req.url}`);
+			logger().info(`[${process.pid}] ${req.method} ${req.url}`);
 			return next(req);
 		};
 	};

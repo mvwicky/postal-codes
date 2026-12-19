@@ -88,12 +88,12 @@ class DataLoader {
 
 	async load(): Promise<CountryData | null> {
 		this.#log.debug(`Data file path: ${this.#file}`);
-		const shouldFetch = await this.checkShouldFetch();
+		const shouldFetch = await this.#checkShouldFetch();
 		if (shouldFetch) {
 			await fs.mkdir(this.#dataDir, { recursive: true });
-			const buf = await this.fetch();
+			const buf = await this.#fetch();
 			if (buf) {
-				const res = await this.extract(buf);
+				const res = await this.#extract(buf);
 				if (!res) {
 					return null;
 				}
@@ -104,18 +104,22 @@ class DataLoader {
 			this.#log.debug(`File already exists.`);
 		}
 		const data: CountryData = new Map();
-		const fd = Bun.file(this.#file);
-		for await (const [key, entry] of this.parse(fd)) {
+		const fd = this.#openFile();
+		for await (const [key, entry] of this.#parse(fd)) {
 			data.set(key, entry);
 		}
 		return data.size ? data : null;
 	}
 
-	private async checkShouldFetch(): Promise<boolean> {
+	#openFile(): Bun.BunFile {
+		return Bun.file(this.#file);
+	}
+
+	async #checkShouldFetch(): Promise<boolean> {
 		const now = new Date();
 		const { maxAge } = this.#options;
 		try {
-			const fd = Bun.file(this.#file);
+			const fd = this.#openFile();
 			const stat = await fd.stat();
 			const mtime = stat.mtime ?? now;
 			const age = now.valueOf() - mtime.valueOf();
@@ -126,7 +130,7 @@ class DataLoader {
 		}
 	}
 
-	private async fetch(): Promise<ArrayBuffer | null> {
+	async #fetch(): Promise<ArrayBuffer | null> {
 		const { fetchTimeout } = this.#options;
 		this.#log.debug("Timeout", fetchTimeout);
 		const signal = Number.isFinite(fetchTimeout)
@@ -147,7 +151,7 @@ class DataLoader {
 		return null;
 	}
 
-	private async extract(buf: ArrayBuffer): Promise<string | null> {
+	async #extract(buf: ArrayBuffer): Promise<string | null> {
 		this.#log.info(`Extracting zipped data.`);
 		const zipFile = await zip.fromBuffer(Buffer.from(buf));
 		let resValue: string | null = null;
@@ -167,7 +171,7 @@ class DataLoader {
 		return resValue;
 	}
 
-	private async *parse(file: Bun.BunFile): AsyncGenerator<[string, GeoName]> {
+	async *#parse(file: Bun.BunFile): AsyncGenerator<[string, GeoName]> {
 		this.#log.debug("Parsing CSV data.");
 		const parseStream = csv.parse({
 			delimiter: "\t",
