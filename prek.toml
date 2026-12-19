@@ -16,6 +16,14 @@ hooks = [
 repo = "local"
 
 [[repos.hooks]]
+id = "just-check"
+name = "just check"
+entry = "just check"
+language = "system"
+types = ["text"]
+pass_filenames = false
+
+[[repos.hooks]]
 id = "biome-check"
 name = "biome check"
 entry = "bunx @biomejs/biome check --files-ignore-unknown=true --no-errors-on-unmatched"
